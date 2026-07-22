@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -e
+
+# Wait for MySQL to become available
+host="${DATABASE_HOST:-db}"
+port="${DATABASE_PORT:-3306}"
+user="${DATABASE_USERNAME:-root}"
+pass="${DATABASE_PASSWORD:-}"
+
+echo "Waiting for MySQL at ${host}:${port} (user=${user})..."
+
+max_retries=60
+count=0
+while true; do
+  if mysqladmin ping -h "${host}" -P "${port}" -u"${user}" -p"${pass}" >/dev/null 2>&1; then
+    echo "MySQL is available"
+    break
+  fi
+  count=$((count+1))
+  if [ "$count" -ge "$max_retries" ]; then
+    echo "Timed out waiting for MySQL after ${max_retries} seconds" >&2
+    exit 1
+  fi
+  sleep 1
+done
