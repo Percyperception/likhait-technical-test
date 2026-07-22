@@ -90,6 +90,7 @@ export function ExpenseForm({
         error={errors.date}
         fullWidth
         required
+        max={new Date().toISOString().slice(0, 10)}
       />
 
       <div style={buttonGroupStyle}>
