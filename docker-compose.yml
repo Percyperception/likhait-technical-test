@@ -1,4 +1,4 @@
-version: "3.8"
+# version: "3.8"
 
 services:
   db:
@@ -13,19 +13,10 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./db/init-user.sql:/docker-entrypoint-initdb.d/init-user.sql:ro
+      # Mount a small init script to create the test database and grant privileges
     healthcheck:
-      test:
-        [
-          "CMD",
-          "mysqladmin",
-          "ping",
-          "-h",
-          "localhost",
-          "-u",
-          "root",
-          "-prootpassword",
-        ]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -prootpassword"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -47,18 +38,11 @@ services:
     ports:
       - "3000:3000"
     depends_on:
-      db:
-        condition: service_healthy
+      - db
     volumes:
-      - ./backend:/rails
       - backend_gems:/usr/local/bundle
-    command: >
-      sh -c "
-        bundle install &&
-        rails db:migrate &&
-        rails db:seed &&
-        rails server -b 0.0.0.0
-      "
+    # Let the image entrypoint handle DB prep. Start the Rails server directly.
+    command: ["bundle","exec","rails","server","-b","0.0.0.0"]
     networks:
       - expense_network
 
