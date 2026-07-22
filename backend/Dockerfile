@@ -9,15 +9,16 @@ WORKDIR /rails
 
 # Install base packages
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y build-essential ca-certificates default-mysql-client default-libmysqlclient-dev git && \
+    apt-get install --no-install-recommends -y build-essential ca-certificates default-mysql-client default-libmysqlclient-dev libyaml-dev pkg-config git dos2unix && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 # Install application gems
 COPY Gemfile Gemfile.lock ./
 
 # Configure bundler and install gems with retry logic
+ENV BUNDLE_PATH=/usr/local/bundle
 RUN bundle config set --local deployment 'false' && \
-    bundle config set --local path 'vendor/bundle' && \
+    bundle config set --local path '/usr/local/bundle' && \
     bundle install --jobs 4 --retry 3
 
 # Copy application code
@@ -25,6 +26,13 @@ COPY . .
 
 # Precompile bootsnap code for faster boot times
 RUN bundle exec bootsnap precompile --gemfile app/ lib/
+
+# Convert any CRLF in scripts to LF inside the image to ensure valid shebangs
+
+RUN dos2unix bin/* || true
+
+# Ensure entrypoint and helper scripts are executable
+RUN chmod +x bin/* || true
 
 # Entrypoint prepares the database
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]

@@ -1,13 +1,18 @@
-#!/bin/bash -e
+#!/usr/bin/env bash
+set -e
 
 # Enable jemalloc for reduced memory usage and latency.
 if [ -z "${LD_PRELOAD+x}" ] && [ -f /usr/lib/*/libjemalloc.so.2 ]; then
   export LD_PRELOAD="$(echo /usr/lib/*/libjemalloc.so.2)"
 fi
 
-# If running the rails server then create or migrate existing database
-if [ "${1}" == "./bin/rails" ] && [ "${2}" == "server" ]; then
-  ./bin/rails db:prepare
+# Wait for the database to be reachable, then prepare it
+if [ -x ./bin/wait-for-db ]; then
+  echo "Waiting for DB..."
+  ./bin/wait-for-db
 fi
+
+echo "Preparing database (db:prepare)..."
+./bin/rails db:prepare
 
 exec "${@}"

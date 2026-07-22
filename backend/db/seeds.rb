@@ -1,7 +1,14 @@
-# Clear existing data
-puts "Clearing existing data..."
-Expense.destroy_all
-Category.destroy_all
+# Skip seeding if expenses already exist unless forced
+if ENV['FORCE_SEEDS'] == 'true'
+  puts "FORCE_SEEDS set: clearing existing data..."
+  Expense.destroy_all
+  Category.destroy_all
+else
+  if Expense.exists?
+    puts "Expenses already exist; skipping seeds. Set FORCE_SEEDS=true to force reseed."
+    return
+  end
+end
 
 # Create categories
 puts "Creating categories..."
